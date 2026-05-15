@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QUANTUM ELITE | ULTIMATE PRO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #03010a; --card: rgba(255, 255, 255, 0.05);
+            --primary: #00f2ff; --secondary: #7000ff; --gold: #f3ba2f;
+            --success: #00ff88; --danger: #ff3e3e; --white: #ffffff;
+            --glass: rgba(255, 255, 255, 0.03);
+            --neon-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--white); overflow-x: hidden; min-height: 100vh; }
+        
+        #loader { position: fixed; inset: 0; background: var(--bg); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .loader-logo { font-family: 'Orbitron'; font-size: 3.5rem; color: var(--primary); text-shadow: var(--neon-shadow); animation: pulse 1.5s infinite; }
+
+        .app-container { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; padding: 20px; padding-bottom: 110px; }
+        .page { display: none; animation: slideUp 0.4s ease-out; }
+        .active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-box { background: var(--card); padding: 20px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(15px); }
+        input, select { width: 100%; padding: 14px; border-radius: 15px; border: 1px solid var(--glass); background: rgba(0,0,0,0.5); color: #fff; margin-bottom: 12px; outline: none; }
+        
+        .main-wallet { background: linear-gradient(135deg, #1a0b3d 0%, #05020d 100%); padding: 25px; border-radius: 35px; border: 1px solid rgba(255,255,255,0.1); box-shadow: var(--neon-shadow); margin-bottom: 25px; text-align: center; }
+        .bal-amount { font-family: 'Orbitron'; font-size: 2.5rem; font-weight: 900; color: var(--primary); margin: 5px 0; }
+        
+        .btn-main { background: linear-gradient(90deg, var(--primary), var(--secondary)); border: none; width: 100%; padding: 16px; border-radius: 15px; color: #000; font-weight: 900; cursor: pointer; text-transform: uppercase; }
+
+        .vip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .vip-card { background: var(--card); border-radius: 20px; padding: 15px; border: 1px solid var(--glass); text-align: center; }
+        .active-plan { border: 2px solid var(--success); box-shadow: 0 0 10px var(--success); }
+
+        nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 440px; background: rgba(13, 6, 31, 0.9); backdrop-filter: blur(20px); display: flex; padding: 10px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.1); z-index: 5000; }
+        .nav-link { flex: 1; text-align: center; color: #6e6785; font-size: 0.7rem; cursor: pointer; }
+        .nav-link.active { color: var(--primary); }
+
+        #confirmModal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 20000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        
+        #adminPanel { position: fixed; inset: 0; background: #050505; z-index: 100000; display: none; padding: 15px; overflow-y: auto; color: #fff; }
+        .admin-card { background: #111; border: 1px solid #333; border-radius: 15px; padding: 15px; margin-bottom: 15px; }
+        .user-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #222; font-size: 0.85rem; }
+        .badge { padding: 2px 8px; border-radius: 5px; font-size: 0.7rem; font-weight: bold; }
+        .btn-sm { padding: 5px 10px; border-radius: 5px; border: none; cursor: pointer; font-size: 0.7rem; margin-left: 5px; }
+        
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #000; padding: 10px 25px; border-radius: 50px; display: none; z-index: 200000; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+<div id="loader"><div class="loader-logo">QUANTUM</div></div>
+<div id="toast"></div>
+
+<div id="confirmModal">
+    <div class="glass-box" style="width:100%; max-width:350px; text-align:center;">
+        <h2 style="color:var(--primary); margin-bottom:15px;">تأكيد العملية</h2>
+        <p id="modalMsg" style="margin-bottom:20px; font-size:0.9rem;"></p>
+        <button class="btn-main" id="confirmBtn" style="margin-bottom:10px;">تأكيد</button>
+        <button class="btn-main" style="background:#333; color:#fff;" onclick="App.closeModal()">إلغاء</button>
+    </div>
+</div>
+
+<div class="app-container">
+    <!-- صفحة الدخول والتسجيل -->
+    <section id="loginPage" class="page active">
+        <div style="text-align:center; padding: 50px 0;"><h1 style="font-family:'Orbitron'; color: var(--primary); font-size:3.5rem;">ELITE</h1><p>FUTURE OF MINING</p></div>
+        <div class="glass-box">
+            <div id="loginForm">
+                <input type="text" id="uName" placeholder="اسم المستخدم">
+                <input type="password" id="uPass" placeholder="كلمة المرور">
+                <button class="btn-main" onclick="App.auth('login')">تسجيل الدخول</button>
+                <p onclick="App.toggleAuth(false)" style="text-align:center; margin-top:20px; font-size:0.8rem; cursor:pointer; opacity:0.7;">ليس لديك حساب؟ <span style="color:var(--primary)">أنشئ حسابك الآن</span></p>
+            </div>
+            <div id="regForm" style="display:none;">
+                <input type="text" id="rName" placeholder="اسم مستخدم جديد">
+                <input type="password" id="rPass" placeholder="كلمة مرور قوية">
+                <input type="text" id="rRefer" placeholder="كود الإحالة (اختياري)">
+                <button class="btn-main" style="background:var(--secondary);" onclick="App.auth('reg')">إنشاء الحساب</button>
+                <p onclick="App.toggleAuth(true)" style="text-align:center; margin-top:20px; font-size:0.8rem; cursor:pointer; opacity:0.7;">لديك حساب؟ <span style="color:var(--primary)">سجل دخولك</span></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- الصفحة الرئيسية -->
+    <section id="homePage" class="page">
+        <header style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <div onclick="App.adminTrigger()"><h2 style="font-family:'Orbitron'; color:var(--primary); letter-spacing:2px;">QUANTUM</h2><small id="rankDisp" style="color:var(--gold)">MEMBER</small></div>
+            <div id="userNameDisp" style="font-weight:900; background:var(--glass); padding:5px 15px; border-radius:10px; border:1px solid var(--glass);">User</div>
+        </header>
+
+        <div class="main-wallet">
+            <p style="font-size:0.75rem; opacity:0.6;">Available Balance</p>
+            <h1 class="bal-amount">$<span id="mainBal">0.00</span></h1>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn-main" style="padding:12px; flex:1; font-size:0.8rem;" onclick="App.nav('depPage')">إيداع</button>
+                <button class="btn-main" style="padding:12px; flex:1; background:#fff; color:#000; font-size:0.8rem;" onclick="App.nav('witPage')">سحب</button>
+            </div>
+        </div>
+
+        <div class="glass-box" style="text-align:center; margin-bottom:20px; border-bottom:3px solid var(--success);">
+            <p style="font-size:0.7rem; opacity:0.8;">أرباح التعدين الحالية (12% اليومي)</p>
+            <div style="color:var(--primary); font-family:'Orbitron'; font-size:2rem; margin:10px 0;" id="miningBal">0.000000</div>
+            <button onclick="App.collect()" id="collectBtn" class="btn-main" style="background:var(--success); color:#000; padding:10px; font-size:0.8rem;">سحب الأرباح للمحفظة ⚡</button>
+            <div id="timerDisp" style="font-size:0.65rem; color:var(--danger); margin-top:8px; font-weight:bold;"></div>
+        </div>
+
+        <!-- نظام الإحالة -->
+        <div class="glass-box" style="margin-bottom:20px; text-align:center; border: 1px dashed var(--primary);">
+            <p style="font-size:0.75rem; opacity:0.7;">كود الإحالة الخاص بك (اربح 10% عند شراء صديقك)</p>
+            <h4 id="myRefDisplay" style="color:var(--primary); font-family:monospace; margin:5px 0;">---</h4>
+            <button onclick="App.copyRef()" class="btn-sm" style="background:var(--glass); color:#fff; border:1px solid var(--primary);">نسخ الكود</button>
+        </div>
+
+        <h3 style="margin-bottom:15px; font-size:1rem; border-right:4px solid var(--primary); padding-right:10px;">باقات الاستثمار المتاحة</h3>
+        <div class="vip-grid" id="vipList"></div>
+    </section>
+
+    <!-- الصفحات الأخرى (إيداع، سحب، سجل) -->
+    <section id="depPage" class="page">
+        <h2 style="margin-bottom:20px;">شحن الحساب</h2>
+        <div class="glass-box">
+            <label style="font-size:0.8rem; opacity:0.7;">اختر شبكة التحويل:</label>
+            <select id="netSelect" onchange="App.changeNet()">
+                <option value="TRC20">USDT (TRC20)</option>
+                <option value="BEP20">USDT (BEP20)</option>
+            </select>
+            <div style="background:rgba(0,0,0,0.3); padding:20px; border-radius:15px; text-align:center; border:1px dashed var(--primary); margin:10px 0;">
+                <p id="walletAddr" style="font-size:0.7rem; color:var(--primary); word-break:break-all; font-family:monospace;">TKDQ1BAg9AQvtkWbJweyD8HPjxNRZGQve8</p>
+                <button onclick="App.copyAddr()" style="margin-top:10px; border:none; background:var(--primary); padding:8px 20px; border-radius:8px; font-weight:bold; cursor:pointer;">نسخ العنوان</button>
+            </div>
+            <input type="number" id="depAmt" placeholder="المبلغ المراد شحنه ($)">
+            <label style="font-size:0.75rem; display:block; margin-bottom:5px;">إرفاق صورة التحويل (Proof):</label>
+            <input type="file" id="depProof" accept="image/*" style="font-size:0.7rem;">
+            <button class="btn-main" onclick="App.submitDep()">إرسال طلب الشحن</button>
+        </div>
+    </section>
+
+    <section id="witPage" class="page">
+        <h2 style="margin-bottom:20px;">سحب الأموال</h2>
+        <div class="glass-box">
+            <div style="background:rgba(0,255,136,0.1); padding:10px; border-radius:10px; margin-bottom:15px; font-size:0.75rem; color:var(--success);">
+                ℹ️ معالجة السحب تتم خلال 5 دقائق - 24 ساعة.
+            </div>
+            <input type="number" id="witAmt" placeholder="أدخل المبلغ ($)">
+            <input type="text" id="witAddr" placeholder="عنوان محفظة USDT-TRC20">
+            <button class="btn-main" style="background:var(--danger); color:#fff;" onclick="App.submitWit()">تأكيد طلب السحب</button>
+        </div>
+    </section>
+
+    <section id="logPage" class="page">
+        <h2 style="margin-bottom:20px;">سجل العمليات</h2>
+        <div id="logsContainer"></div>
+    </section>
+
+    <!-- شريط التنقل -->
+    <nav id="navbar" style="display:none;">
+        <div class="nav-link active" onclick="App.nav('homePage', this)">🏠<br>الرئيسية</div>
+        <div class="nav-link" onclick="App.nav('depPage', this)">📥<br>شحن</div>
+        <div class="nav-link" onclick="App.nav('logPage', this)">📜<br>السجل</div>
+        <div class="nav-link" onclick="App.logout()">🚪<br>خروج</div>
+    </nav>
+</div>
+
+<!-- لوحة الإدارة -->
+<div id="adminPanel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h2 style="font-family:'Orbitron'; color:var(--primary);">CONTROL CENTER</h2>
+        <button onclick="document.getElementById('adminPanel').style.display='none'" style="background:var(--danger); color:white; border:none; padding:8px 15px; border-radius:10px; font-weight:bold;">إغلاق</button>
+    </div>
+    <div id="adminStats" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;"></div>
+    <div class="admin-card">
+        <h3 style="color:var(--gold); margin-bottom:15px; font-size:1rem;">👥 إدارة المستخدمين</h3>
+        <div id="adminUserList"></div>
+    </div>
+    <div class="admin-card">
+        <h3 style="color:var(--primary); margin-bottom:15px; font-size:1rem;">📩 طلبات الشحن والسحب</h3>
+        <div id="adminReqList"></div>
+    </div>
+</div>
+
+<script>
+    const App = {
+        db: JSON.parse(localStorage.getItem('quantum_pro_v2')) || { users: [], requests: [], session: null },
+        config: {
+            wallets: { TRC20: "TKDQ1BAg9AQvtkWbJweyD8HPjxNRZGQve8", BEP20: "0x993d0778bf2b072471474db934459dc3ea4fd19f" },
+            plans: [
+                { id: 1, name: "VIP 1", cost: 30, daily: 3.60, color: "#00f2ff" },
+                { id: 2, name: "VIP 2", cost: 100, daily: 12.00, color: "#00ff88" },
+                { id: 3, name: "VIP 3", cost: 300, daily: 36.00, color: "#f3ba2f" },
+                { id: 4, name: "VIP 4", cost: 700, daily: 84.00, color: "#ff8800" },
+                { id: 5, name: "VIP 5", cost: 1500, daily: 180.00, color: "#ff3e3e" },
+                { id: 6, name: "VIP 6", cost: 3000, daily: 360.00, color: "#7000ff" },
+                { id: 7, name: "VIP 7", cost: 7000, daily: 840.00, color: "#ff00d4" },
+                { id: 8, name: "VIP 8", cost: 15000, daily: 1800.00, color: "#ffffff" }
+            ],
+            referralReward: 1.00 // مكافأة التسجيل
+        },
+        adminClicks: 0,
+
+        init() {
+            setTimeout(() => document.getElementById('loader').style.display = 'none', 1200);
+            if (this.db.session) {
+                const u = this.curr();
+                if(u && u.banned) { this.logout(); alert("حسابك محظور!"); return; }
+                this.showApp();
+            }
+            setInterval(() => this.engine(), 1000);
+        },
+
+        auth(mode) {
+            if (mode === 'reg') {
+                const u = document.getElementById('rName').value.trim();
+                const p = document.getElementById('rPass').value.trim();
+                const refCode = document.getElementById('rRefer').value.trim();
+                if (!u || !p) return this.notify("املأ الحقول");
+                if (this.db.users.find(x => x.u === u)) return this.notify("المستخدم موجود");
+                
+                // حفظ البيانات مع نظام الإحالة
+                this.db.users.push({ 
+                    u, p, wBal: 0, mBal: 0, plan: null, 
+                    lastCollect: 0, banned: false, logs: [],
+                    invitedBy: refCode || null 
+                });
+
+                // مكافأة التسجيل الفورية للداعي
+                if (refCode) {
+                    const inviter = this.db.users.find(x => x.u === refCode);
+                    if (inviter) {
+                        inviter.wBal += this.config.referralReward;
+                        inviter.logs.push({ t: `مكافأة تسجيل (عضو: ${u})`, a: this.config.referralReward, d: new Date().toLocaleString(), c: 'var(--success)' });
+                    }
+                }
+
+                this.db.session = u;
+            } else {
+                const u = document.getElementById('uName').value.trim();
+                const p = document.getElementById('uPass').value.trim();
+                const user = this.db.users.find(x => x.u === u && x.p === p);
+                if (!user) return this.notify("خطأ في البيانات");
+                if (user.banned) return this.notify("هذا الحساب محظور!");
+                this.db.session = u;
+            }
+            this.save(); this.showApp();
+        },
+
+        showApp() {
+            document.getElementById('loginPage').classList.remove('active');
+            document.getElementById('homePage').classList.add('active');
+            document.getElementById('navbar').style.display = 'flex';
+            this.renderPlans(); this.updateUI();
+        },
+
+        engine() {
+            if (!this.db.session) return;
+            const u = this.curr();
+            if (u && u.plan && !u.banned) {
+                const p = this.config.plans.find(x => x.id === u.plan);
+                u.mBal += (p.daily / 86400); 
+                if (document.getElementById('miningBal')) document.getElementById('miningBal').innerText = u.mBal.toFixed(6);
+                
+                const diff = Date.now() - u.lastCollect;
+                const wait = 24 * 60 * 60 * 1000;
+                if (diff < wait) {
+                    const rem = wait - diff;
+                    const h = Math.floor(rem / 3600000);
+                    const m = Math.floor((rem % 3600000) / 60000);
+                    document.getElementById('timerDisp').innerText = `الجمع القادم خلال: ${h}س ${m}د`;
+                    document.getElementById('collectBtn').disabled = true;
+                    document.getElementById('collectBtn').style.opacity = "0.5";
+                } else {
+                    document.getElementById('timerDisp').innerText = `يمكنك الجمع الآن ✅`;
+                    document.getElementById('collectBtn').disabled = false;
+                    document.getElementById('collectBtn').style.opacity = "1";
+                }
+            }
+        },
+
+        collect() {
+            const u = this.curr();
+            const amt = u.mBal;
+            u.wBal += amt;
+            u.mBal = 0;
+            u.lastCollect = Date.now();
+            u.logs.push({ t: "جمع أرباح التعدين", a: amt, d: new Date().toLocaleString(), c: 'var(--success)' });
+            this.save(); this.updateUI();
+            this.notify("تم التحويل للمحفظة!");
+        },
+
+        openConfirm(id) {
+            const u = this.curr();
+            if (u.plan) return this.notify("لديك باقة نشطة بالفعل");
+            const p = this.config.plans.find(x => x.id === id);
+            if (u.wBal < p.cost) return this.notify("رصيدك غير كافٍ");
+            
+            this.pendingPlanId = id;
+            document.getElementById('modalMsg').innerText = `تفعيل ${p.name} مقابل $${p.cost}؟ ستحصل على ربح اليوم الأول فوراً!`;
+            document.getElementById('confirmModal').style.display = 'flex';
+            document.getElementById('confirmBtn').onclick = () => this.buyPlan();
+        },
+
+        buyPlan() {
+            const u = this.curr();
+            const p = this.config.plans.find(x => x.id === this.pendingPlanId);
+            
+            // 1. خصم الثمن وتفعيل الباقة
+            u.wBal -= p.cost;
+            u.plan = p.id;
+            u.wBal += p.daily; 
+            u.lastCollect = Date.now();
+            u.logs.push({ t: `اشتراك ${p.name}`, a: -p.cost, d: new Date().toLocaleString(), c: 'var(--danger)' });
+            u.logs.push({ t: "بونص تفعيل فوري", a: p.daily, d: new Date().toLocaleString(), c: 'var(--success)' });
+
+            // 2. نظام الإحالة المطور (10% للداعي)
+            if (u.invitedBy) {
+                const inviter = this.db.users.find(x => x.u === u.invitedBy);
+                if (inviter) {
+                    const commission = p.cost * 0.10; // نسبة 10%
+                    inviter.wBal += commission;
+                    inviter.logs.push({ 
+                        t: `عمولة شراء (من: ${u.u})`, 
+                        a: commission, 
+                        d: new Date().toLocaleString(), 
+                        c: 'var(--gold)' 
+                    });
+                }
+            }
+
+            this.closeModal(); this.save(); this.updateUI(); this.renderPlans();
+            this.notify("مبروك! تم التفعيل ومنح العمولات");
+        },
+
+        submitDep() {
+            const a = parseFloat(document.getElementById('depAmt').value);
+            if (!a || a <= 0 || !document.getElementById('depProof').files[0]) return this.notify("أكمل البيانات");
+            const reader = new FileReader();
+            reader.readAsDataURL(document.getElementById('depProof').files[0]);
+            reader.onload = () => {
+                this.db.requests.push({ id: Date.now(), u: this.db.session, amt: a, type: 'DEP', img: reader.result, status: 'P' });
+                this.save(); this.notify("طلبك تحت المراجعة");
+                this.nav('homePage');
+            };
+        },
+
+        submitWit() {
+            const a = parseFloat(document.getElementById('witAmt').value);
+            const ad = document.getElementById('witAddr').value;
+            const u = this.curr();
+            if (a < 2 || !ad) return this.notify("الحد الأدنى 2$ مع العنوان");
+            if (u.wBal < a) return this.notify("رصيد غير كافٍ");
+            u.wBal -= a;
+            this.db.requests.push({ id: Date.now(), u: this.db.session, amt: a, type: 'WIT', addr: ad, status: 'P' });
+            u.logs.push({ t: "طلب سحب معلق", a: -a, d: new Date().toLocaleString(), c: 'var(--gold)' });
+            this.save(); this.updateUI(); this.notify("تم إرسال طلب السحب");
+            this.nav('homePage');
+        },
+
+        renderPlans() {
+            const u = this.curr();
+            document.getElementById('vipList').innerHTML = this.config.plans.map(p => `
+                <div class="vip-card ${u.plan === p.id ? 'active-plan' : ''}">
+                    <h4 style="color:${p.color}">${p.name}</h4>
+                    <b style="font-size:1.1rem;">$${p.cost}</b><br>
+                    <small style="opacity:0.7">اليومي: $${p.daily}</small><br>
+                    <button onclick="App.openConfirm(${p.id})" style="background:${p.color}; border:none; padding:6px 15px; border-radius:8px; font-weight:bold; margin-top:10px; cursor:pointer;" ${u.plan ? 'disabled' : ''}>${u.plan === p.id ? 'مفعل' : 'شراء'}</button>
+                </div>
+            `).join('');
+        },
+
+        updateUI() {
+            const u = this.curr();
+            if (!u) return;
+            document.getElementById('mainBal').innerText = u.wBal.toFixed(2);
+            document.getElementById('userNameDisp').innerText = u.u;
+            document.getElementById('myRefDisplay').innerText = u.u;
+            document.getElementById('rankDisp').innerText = u.plan ? `VIP ${u.plan} ACTIVE` : 'MEMBER';
+            document.getElementById('logsContainer').innerHTML = u.logs.slice().reverse().map(l => `
+                <div style="background:var(--card); padding:12px; border-radius:12px; margin-bottom:8px; border-left:4px solid ${l.c};">
+                    <span style="font-size:0.8rem; display:block;">${l.t}</span> 
+                    <small style="opacity:0.5; font-size:0.6rem;">${l.d}</small>
+                    <b style="color:${l.c}; float:left; margin-top:-15px;">${l.a > 0 ? '+' : ''}${l.a.toFixed(2)}$</b>
+                </div>
+            `).join('');
+        },
+
+        adminTrigger() {
+            this.adminClicks++;
+            if (this.adminClicks >= 5) {
+                const pass = prompt("Quantum Admin Key:");
+                if (pass === "0924") this.showAdmin();
+                this.adminClicks = 0;
+            }
+        },
+
+        showAdmin() {
+            document.getElementById('adminPanel').style.display = 'block';
+            const totalSysBal = this.db.users.reduce((s, x) => s + x.wBal, 0);
+            document.getElementById('adminStats').innerHTML = `
+                <div class="glass-box" style="padding:10px; text-align:center;"><small>المستخدمين</small><br><b>${this.db.users.length}</b></div>
+                <div class="glass-box" style="padding:10px; text-align:center;"><small>إجمالي الأرصدة</small><br><b>$${totalSysBal.toFixed(2)}</b></div>
+            `;
+            document.getElementById('adminUserList').innerHTML = this.db.users.map(u => `
+                <div class="user-item">
+                    <div><b>${u.u}</b> ${u.banned ? '<span class="badge" style="background:red;">BANNED</span>' : ''}<br>
+                        <small>Bal: $${u.wBal.toFixed(2)}</small></div>
+                    <div><button class="btn-sm" style="background:var(--primary); color:#000;" onclick="App.admEditBal('${u.u}')">💵</button>
+                        <button class="btn-sm" style="background:${u.banned ? 'green' : 'red'}; color:#fff;" onclick="App.admToggleBan('${u.u}')">${u.banned ? 'فك' : 'حظر'}</button></div>
+                </div>
+            `).join('');
+            const reqs = this.db.requests.filter(r => r.status === 'P');
+            document.getElementById('adminReqList').innerHTML = reqs.map(r => `
+                <div style="background:#222; padding:10px; border-radius:10px; margin-bottom:10px;">
+                    <p style="font-size:0.8rem;">${r.u} طلب <b>$${r.amt}</b> (${r.type})</p>
+                    ${r.img ? `<img src="${r.img}" style="width:100%; border-radius:10px; margin:5px 0;">` : `<p style="font-size:0.6rem; color:var(--primary);">${r.addr}</p>`}
+                    <button class="btn-sm" style="background:var(--success); color:#000;" onclick="App.admAction(${r.id}, true)">موافقة</button>
+                    <button class="btn-sm" style="background:var(--danger); color:#fff;" onclick="App.admAction(${r.id}, false)">رفض</button>
+                </div>
+            `).join('') || '<p style="text-align:center; opacity:0.5;">لا يوجد طلبات جديدة</p>';
+        },
+
+        admEditBal(uName) {
+            const user = this.db.users.find(x => x.u === uName);
+            const val = prompt(`تعديل رصيد ${uName}:`, user.wBal);
+            if (val !== null) { user.wBal = parseFloat(val); this.save(); this.showAdmin(); this.updateUI(); }
+        },
+
+        admToggleBan(uName) {
+            const user = this.db.users.find(x => x.u === uName);
+            user.banned = !user.banned;
+            this.save(); this.showAdmin();
+        },
+
+        admAction(id, ok) {
+            const r = this.db.requests.find(x => x.id === id);
+            const user = this.db.users.find(x => x.u === r.u);
+            if (ok) {
+                if (r.type === 'DEP') {
+                    user.wBal += r.amt;
+                    user.logs.push({ t: "تم قبول إيداعك ✅", a: r.amt, d: new Date().toLocaleString(), c: 'var(--success)' });
+                } else {
+                    user.logs.push({ t: "تم إرسال سحبك بنجاح 📤", a: -r.amt, d: new Date().toLocaleString(), c: 'var(--success)' });
+                }
+            } else if (r.type === 'WIT') {
+                user.wBal += r.amt;
+                user.logs.push({ t: "تم رفض طلب السحب ❌", a: r.amt, d: new Date().toLocaleString(), c: 'var(--danger)' });
+            }
+            r.status = ok ? 'A' : 'R';
+            this.db.requests = this.db.requests.filter(x => x.id !== id);
+            this.save(); this.showAdmin(); this.updateUI();
+        },
+
+        copyRef() {
+            navigator.clipboard.writeText(this.curr().u);
+            this.notify("تم نسخ كود الإحالة");
+        },
+
+        toggleAuth(isLogin) {
+            document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+            document.getElementById('regForm').style.display = isLogin ? 'none' : 'block';
+        },
+        closeModal() { document.getElementById('confirmModal').style.display = 'none'; },
+        copyAddr() { navigator.clipboard.writeText(document.getElementById('walletAddr').innerText); this.notify("تم نسخ المحفظة"); },
+        changeNet() { document.getElementById('walletAddr').innerText = this.config.wallets[document.getElementById('netSelect').value]; },
+        nav(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (el) { document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active')); el.classList.add('active'); }
+        },
+        notify(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2500);
+        },
+        curr() { return this.db.users.find(x => x.u === this.db.session); },
+        save() { localStorage.setItem('quantum_pro_v2', JSON.stringify(this.db)); },
+        logout() {
+            this.db.session = null;
+            this.save();
+            location.reload();
+        }
+    };
+
+    App.init();
+</script>
+</body>
+</html>
